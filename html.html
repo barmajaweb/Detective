@@ -1,0 +1,2778 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة المحقق كونان - النسخة الاحترافية</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@300;400;600;700;900&family=Amiri:wght@400;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary-blue: #1e3a8a;
+            --secondary-teal: #0d9488;
+            --accent-red: #dc2626;
+            --dark-bg: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.8);
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --text-gold: #fbbf24;
+            --success-green: #059669;
+            --warning-orange: #ea580c;
+        }
+        
+        body {
+            font-family: 'Noto Sans Arabic', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 25%, #334155 50%, #1e293b 75%, #0f172a 100%);
+            background-attachment: fixed;
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="%23374151" stroke-width="0.5" opacity="0.1"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .particle-system {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .particle {
+            position: absolute;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.6), transparent);
+            border-radius: 50%;
+            animation: float 8s infinite linear;
+        }
+        
+        @keyframes float {
+            0% { transform: translateY(100vh) translateX(0) scale(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100px) translateX(200px) scale(1); opacity: 0; }
+        }
+        
+        .audio-visualizer {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            width: 200px;
+            height: 60px;
+            display: flex;
+            align-items: end;
+            gap: 2px;
+            z-index: 1000;
+            opacity: 0.7;
+        }
+        
+        .bar {
+            background: linear-gradient(to top, var(--accent-red), var(--text-gold));
+            width: 4px;
+            height: 10px;
+            border-radius: 2px;
+            animation: audioWave 1s ease-in-out infinite alternate;
+        }
+        
+        @keyframes audioWave {
+            0% { height: 10px; }
+            100% { height: 40px; }
+        }
+        
+        .container {
+            position: relative;
+            z-index: 2;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .game-header {
+            text-align: center;
+            margin-bottom: 40px;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            border: 2px solid var(--glass-bg);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .game-header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, var(--secondary-teal), transparent);
+            animation: rotate 4s linear infinite;
+            opacity: 0.1;
+        }
+        
+        @keyframes rotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .game-title {
+            font-family: 'Amiri', serif;
+            font-size: clamp(2rem, 5vw, 4rem);
+            font-weight: 900;
+            margin-bottom: 20px;
+            background: linear-gradient(45deg, var(--text-gold), var(--secondary-teal), var(--primary-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 0 30px rgba(251, 191, 36, 0.3);
+        }
+        
+        .game-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: var(--glass-bg);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: var(--text-gold);
+            display: block;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            color: #94a3b8;
+            margin-top: 5px;
+        }
+        
+        .progress-system {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-red), var(--text-gold), var(--secondary-teal));
+            width: 0%;
+            transition: width 1s ease;
+            border-radius: 6px;
+            position: relative;
+        }
+        
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .chapter-system {
+            margin-bottom: 40px;
+        }
+        
+        .chapter-header {
+            background: linear-gradient(135deg, var(--primary-blue), var(--secondary-teal));
+            padding: 20px 30px;
+            border-radius: 15px 15px 0 0;
+            font-size: 1.3em;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .chapter-cases {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 0 0 15px 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .cases-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+        }
+        
+        .case-card {
+            background: var(--glass-bg);
+            border-radius: 20px;
+            padding: 30px;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+        
+        .case-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+        
+        .case-card:hover::before {
+            left: 100%;
+        }
+        
+        .case-card:hover {
+            transform: translateY(-10px) rotateX(5deg);
+            border-color: var(--secondary-teal);
+            box-shadow: 
+                0 20px 40px rgba(13, 148, 136, 0.3),
+                0 0 0 1px rgba(13, 148, 136, 0.1);
+        }
+        
+        .case-card.locked {
+            opacity: 0.6;
+            cursor: not-allowed;
+            filter: grayscale(70%);
+        }
+        
+        .case-card.completed {
+            border-color: var(--success-green);
+            background: linear-gradient(135deg, var(--glass-bg), rgba(5, 150, 105, 0.1));
+        }
+        
+        .case-card.current {
+            border-color: var(--text-gold);
+            animation: pulse-border 2s infinite;
+        }
+        
+        @keyframes pulse-border {
+            0%, 100% { box-shadow: 0 0 20px rgba(251, 191, 36, 0.3); }
+            50% { box-shadow: 0 0 30px rgba(251, 191, 36, 0.6); }
+        }
+        
+        .case-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+        
+        .case-title {
+            font-family: 'Amiri', serif;
+            font-size: 1.4em;
+            font-weight: 700;
+            color: var(--text-gold);
+            margin-bottom: 8px;
+        }
+        
+        .case-meta {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        
+        .difficulty-badge, .type-badge, .reward-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .difficulty-beginner { background: linear-gradient(45deg, #22c55e, #16a34a); }
+        .difficulty-intermediate { background: linear-gradient(45deg, #eab308, #ca8a04); }
+        .difficulty-advanced { background: linear-gradient(45deg, #f97316, #ea580c); }
+        .difficulty-expert { background: linear-gradient(45deg, #dc2626, #991b1b); }
+        .difficulty-master { background: linear-gradient(45deg, #7c3aed, #5b21b6); }
+        
+        .type-murder { background: linear-gradient(45deg, #dc2626, #7f1d1d); }
+        .type-theft { background: linear-gradient(45deg, #0ea5e9, #0284c7); }
+        .type-mystery { background: linear-gradient(45deg, #7c3aed, #581c87); }
+        .type-conspiracy { background: linear-gradient(45deg, #1f2937, #000000); }
+        
+        .case-description {
+            color: #cbd5e1;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            font-size: 0.95em;
+        }
+        
+        .case-rewards {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .case-points {
+            color: var(--text-gold);
+            font-weight: bold;
+        }
+        
+        .case-status {
+            font-size: 0.9em;
+            padding: 4px 8px;
+            border-radius: 10px;
+        }
+        
+        .status-locked { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+        .status-available { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+        .status-completed { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+        .status-current { background: rgba(251, 191, 36, 0.2); color: #fde047; }
+        
+        .investigation-screen {
+            display: none;
+            background: var(--dark-bg);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .investigation-header {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .case-info {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .story-panel {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .manga-scene {
+            display: flex;
+            align-items: center;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            border-left: 5px solid var(--secondary-teal);
+            transition: all 0.3s ease;
+        }
+        
+        .manga-scene:hover {
+            transform: translateX(10px);
+            background: rgba(255, 255, 255, 0.08);
+        }
+        
+        .scene-visual {
+            width: 150px;
+            height: 150px;
+            background: linear-gradient(135deg, var(--primary-blue), var(--secondary-teal));
+            border-radius: 15px;
+            margin-left: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            flex-shrink: 0;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .scene-visual::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: scan 3s infinite;
+        }
+        
+        @keyframes scan {
+            0% { transform: translateX(-100%) translateY(-100%); }
+            100% { transform: translateX(100%) translateY(100%); }
+        }
+        
+        .scene-dialogue {
+            flex: 1;
+            padding: 0 25px;
+        }
+        
+        .character-name {
+            font-weight: bold;
+            color: var(--text-gold);
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        
+        .dialogue-text {
+            line-height: 1.7;
+            color: #e2e8f0;
+            font-size: 1.05em;
+        }
+        
+        .evidence-system {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--warning-orange);
+        }
+        
+        .evidence-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+            color: var(--warning-orange);
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        
+        .evidence-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+        
+        .evidence-item {
+            background: rgba(234, 88, 12, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid var(--warning-orange);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .evidence-item:hover {
+            background: rgba(234, 88, 12, 0.2);
+            transform: translateX(5px);
+        }
+        
+        .evidence-title {
+            font-weight: bold;
+            color: var(--warning-orange);
+            margin-bottom: 8px;
+        }
+        
+        .evidence-description {
+            color: #cbd5e1;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+        
+        .question-system {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 2px solid var(--accent-red);
+        }
+        
+        .question-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+        
+        .question-text {
+            font-family: 'Amiri', serif;
+            font-size: 1.4em;
+            font-weight: 700;
+            color: var(--accent-red);
+            line-height: 1.5;
+        }
+        
+        .answers-container {
+            display: grid;
+            gap: 15px;
+        }
+        
+        .answer-option {
+            background: var(--glass-bg);
+            padding: 20px 25px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .answer-option:hover {
+            background: rgba(13, 148, 136, 0.2);
+            border-color: var(--secondary-teal);
+            transform: translateX(10px);
+        }
+        
+        .answer-letter {
+            width: 40px;
+            height: 40px;
+            background: var(--secondary-teal);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        
+        .answer-text {
+            flex: 1;
+            line-height: 1.5;
+        }
+        
+        .answer-correct {
+            background: rgba(5, 150, 105, 0.3);
+            border-color: var(--success-green);
+            animation: correctPulse 0.6s ease;
+        }
+        
+        .answer-wrong {
+            background: rgba(220, 38, 38, 0.3);
+            border-color: var(--accent-red);
+            animation: wrongShake 0.6s ease;
+        }
+        
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .game-controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 30px;
+        }
+        
+        .control-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Noto Sans Arabic', sans-serif;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            border: 2px solid transparent;
+        }
+        
+        .control-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transition: width 0.3s, height 0.3s;
+            transform: translate(-50%, -50%);
+        }
+        
+        .control-btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, var(--secondary-teal), var(--primary-blue));
+            color: white;
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(45deg, var(--glass-bg), rgba(100, 116, 139, 0.3));
+            color: #e2e8f0;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(45deg, var(--warning-orange), #dc2626);
+            color: white;
+        }
+        
+        .btn-success {
+            background: linear-gradient(45deg, var(--success-green), #047857);
+            color: white;
+        }
+        
+        .control-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.4);
+        }
+        
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .timer-system {
+            background: linear-gradient(135deg, var(--accent-red), #dc2626);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+            font-weight: bold;
+            animation: timerPulse 2s infinite;
+        }
+        
+        @keyframes timerPulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(220, 38, 38, 0.4); }
+            50% { box-shadow: 0 0 30px rgba(220, 38, 38, 0.8); }
+        }
+        
+        .sound-controls {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .sound-btn {
+            width: 50px;
+            height: 50px;
+            background: var(--card-bg);
+            border: 2px solid var(--glass-bg);
+            border-radius: 50%;
+            color: var(--text-gold);
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .sound-btn:hover {
+            background: var(--secondary-teal);
+            transform: scale(1.1);
+            color: white;
+        }
+        
+        .sound-btn.muted {
+            opacity: 0.5;
+            background: var(--accent-red);
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        
+        .modal-content {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 600px;
+            width: 90%;
+            backdrop-filter: blur(15px);
+            border: 2px solid var(--glass-bg);
+            animation: modalAppear 0.3s ease;
+        }
+        
+        @keyframes modalAppear {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .notification {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: var(--card-bg);
+            padding: 20px 25px;
+            border-radius: 15px;
+            backdrop-filter: blur(15px);
+            border-left: 5px solid var(--success-green);
+            z-index: 3000;
+            animation: slideInRight 0.4s ease;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .achievement-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, var(--text-gold), var(--warning-orange));
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: white;
+            z-index: 3000;
+            animation: achievementBounce 0.8s ease;
+            box-shadow: 0 0 50px rgba(251, 191, 36, 0.5);
+        }
+        
+        @keyframes achievementBounce {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+        
+        .hidden { display: none !important; }
+        
+        @media (max-width: 768px) {
+            .container { padding: 15px; }
+            .game-title { font-size: 2rem; }
+            .cases-grid { grid-template-columns: 1fr; }
+            .manga-scene { flex-direction: column; text-align: center; }
+            .scene-visual { margin: 0 0 20px 0; }
+            .game-controls { justify-content: center; }
+            .control-btn { min-width: 120px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- نظام التحكم في الصوت -->
+    <div class="sound-controls">
+        <button class="sound-btn" id="musicBtn" title="تشغيل/إيقاف الموسيقى">🎵</button>
+        <button class="sound-btn" id="effectsBtn" title="تشغيل/إيقاف المؤثرات">🔊</button>
+    </div>
+    
+    <!-- نظام المؤثرات البصرية -->
+    <div class="particle-system" id="particleSystem"></div>
+    
+    <!-- مصور الصوت -->
+    <div class="audio-visualizer" id="audioVisualizer">
+        <div class="bar" style="animation-delay: 0s;"></div>
+        <div class="bar" style="animation-delay: 0.1s;"></div>
+        <div class="bar" style="animation-delay: 0.2s;"></div>
+        <div class="bar" style="animation-delay: 0.3s;"></div>
+        <div class="bar" style="animation-delay: 0.4s;"></div>
+        <div class="bar" style="animation-delay: 0.5s;"></div>
+        <div class="bar" style="animation-delay: 0.6s;"></div>
+        <div class="bar" style="animation-delay: 0.7s;"></div>
+        <div class="bar" style="animation-delay: 0.8s;"></div>
+        <div class="bar" style="animation-delay: 0.9s;"></div>
+        <div class="bar" style="animation-delay: 1.0s;"></div>
+    </div>
+    
+    <!-- الشاشة الرئيسية -->
+    <div class="main-screen" id="mainScreen">
+        <div class="container">
+            <div class="game-header">
+                <h1 class="game-title">🕵️ لعبة المحقق كونان</h1>
+                <p>النسخة الاحترافية - رحلة التحقيق المتسلسلة</p>
+                
+                <div class="game-stats">
+                    <div class="stat-card">
+                        <span class="stat-value" id="totalScore">0</span>
+                        <div class="stat-label">إجمالي النقاط</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value" id="completedCases">0</span>
+                        <div class="stat-label">قضايا مكتملة</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value" id="currentStreak">0</span>
+                        <div class="stat-label">سلسلة النجاح</div>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-value" id="detectiveRank">مبتدئ</span>
+                        <div class="stat-label">رتبة المحقق</div>
+                    </div>
+                </div>
+                
+                <div class="progress-system">
+                    <h3>التقدم الإجمالي</h3>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="overallProgress"></div>
+                    </div>
+                    <div style="margin-top: 10px; text-align: center; color: #94a3b8;">
+                        <span id="progressText">0 من 25 قضية مكتملة</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- الفصل الأول: البدايات -->
+            <div class="chapter-system">
+                <div class="chapter-header">
+                    <span>📚</span>
+                    <div>
+                        <h2>الفصل الأول: بدايات المحقق</h2>
+                        <p>تعلم أساسيات التحقيق والاستنتاج</p>
+                    </div>
+                    <span class="chapter-progress" id="chapter1Progress">0/5</span>
+                </div>
+                <div class="chapter-cases">
+                    <div class="cases-grid" id="chapter1Cases"></div>
+                </div>
+            </div>
+            
+            <!-- الفصل الثاني: قضايا متوسطة -->
+            <div class="chapter-system">
+                <div class="chapter-header">
+                    <span>🔍</span>
+                    <div>
+                        <h2>الفصل الثاني: قضايا معقدة</h2>
+                        <p>تحديات أكبر وألغاز أعمق</p>
+                    </div>
+                    <span class="chapter-progress" id="chapter2Progress">0/8</span>
+                </div>
+                <div class="chapter-cases">
+                    <div class="cases-grid" id="chapter2Cases"></div>
+                </div>
+            </div>
+            
+            <!-- الفصل الثالث: قضايا متقدمة -->
+            <div class="chapter-system">
+                <div class="chapter-header">
+                    <span>🎭</span>
+                    <div>
+                        <h2>الفصل الثالث: المؤامرات الكبرى</h2>
+                        <p>قضايا متشابكة ومؤامرات خطيرة</p>
+                    </div>
+                    <span class="chapter-progress" id="chapter3Progress">0/7</span>
+                </div>
+                <div class="chapter-cases">
+                    <div class="cases-grid" id="chapter3Cases"></div>
+                </div>
+            </div>
+            
+            <!-- الفصل الرابع: المواجهة النهائية -->
+            <div class="chapter-system">
+                <div class="chapter-header">
+                    <span>👤</span>
+                    <div>
+                        <h2>الفصل الرابع: المنظمة السوداء</h2>
+                        <p>المواجهة الأخيرة مع الشر المطلق</p>
+                    </div>
+                    <span class="chapter-progress" id="chapter4Progress">0/5</span>
+                </div>
+                <div class="chapter-cases">
+                    <div class="cases-grid" id="chapter4Cases"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- شاشة التحقيق -->
+    <div class="investigation-screen" id="investigationScreen">
+        <div class="container">
+            <!-- رأسية التحقيق -->
+            <div class="investigation-header">
+                <div class="case-info">
+                    <button class="control-btn btn-secondary" id="backToMainBtn">← العودة</button>
+                    <div>
+                        <h2 id="currentCaseTitle">عنوان القضية</h2>
+                        <p id="currentCaseDescription">وصف القضية</p>
+                    </div>
+                    <div class="timer-system hidden" id="timerDisplay">
+                        <span>⏱️ الوقت المتبقي: <span id="timeRemaining">300</span>ث</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- نظام الأدلة -->
+            <div class="evidence-system" id="evidenceSystem">
+                <div class="evidence-header">
+                    <span>🔍</span>
+                    <h3>الأدلة المجمعة</h3>
+                    <span id="evidenceCount">0/0</span>
+                </div>
+                <div class="evidence-grid" id="evidenceGrid"></div>
+            </div>
+            
+            <!-- لوحة القصة -->
+            <div class="story-panel" id="storyPanel">
+                <div id="storyContent"></div>
+            </div>
+            
+            <!-- نظام الأسئلة -->
+            <div class="question-system" id="questionSystem">
+                <div class="question-header">
+                    <span>❓</span>
+                    <h3>سؤال التحقيق</h3>
+                </div>
+                <div class="question-text" id="questionText"></div>
+                <div class="answers-container" id="answersContainer"></div>
+            </div>
+            
+            <!-- أزرار التحكم -->
+            <div class="game-controls">
+                <button class="control-btn btn-warning" id="hintBtn">💡 تلميح</button>
+                <button class="control-btn btn-primary" id="evidenceBtn">🔍 فحص الأدلة</button>
+                <button class="control-btn btn-secondary" id="notepadBtn">📝 دفتر الملاحظات</button>
+                <button class="control-btn btn-success hidden" id="nextBtn">➡️ التالي</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- النوافذ المنبثقة -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal-content" id="modalContent">
+            <!-- محتوى النافذة المنبثقة -->
+        </div>
+    </div>
+    
+    <script>
+        // نظام إدارة الأصوات المتقدم
+        class AudioManager {
+            constructor() {
+                this.audioContext = null;
+                this.musicEnabled = true;
+                this.effectsEnabled = true;
+                this.currentMusic = null;
+                this.sounds = {};
+                this.initAudio();
+            }
+            
+            async initAudio() {
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    await this.createSounds();
+                    this.setupVisualizer();
+                } catch (error) {
+                    console.log('Audio not supported:', error);
+                }
+            }
+            
+            async createSounds() {
+                // إنشاء أصوات صناعية باستخدام Web Audio API
+                this.sounds = {
+                    click: this.createTone(800, 0.1, 'sine'),
+                    success: this.createChord([523.25, 659.25, 783.99], 0.5), // C-E-G chord
+                    error: this.createTone(200, 0.3, 'square'),
+                    mystery: this.createAmbient(),
+                    notification: this.createTone(1000, 0.2, 'triangle'),
+                    timer: this.createTone(440, 0.1, 'sine'),
+                    achievement: this.createFanfare()
+                };
+            }
+            
+            createTone(frequency, duration, type = 'sine') {
+                return () => {
+                    if (!this.effectsEnabled || !this.audioContext) return;
+                    
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+                    
+                    oscillator.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+                    
+                    oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
+                    oscillator.type = type;
+                    
+                    gainNode.gain.setValueAtTime(0.3, this.audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration);
+                    
+                    oscillator.start(this.audioContext.currentTime);
+                    oscillator.stop(this.audioContext.currentTime + duration);
+                };
+            }
+            
+            createChord(frequencies, duration) {
+                return () => {
+                    if (!this.effectsEnabled || !this.audioContext) return;
+                    
+                    frequencies.forEach((freq, index) => {
+                        setTimeout(() => {
+                            this.createTone(freq, duration / 2, 'sine')();
+                        }, index * 100);
+                    });
+                };
+            }
+            
+            createAmbient() {
+                return () => {
+                    if (!this.musicEnabled || !this.audioContext) return;
+                    
+                    const oscillator = this.audioContext.createOscillator();
+                    const gainNode = this.audioContext.createGain();
+                    const filter = this.audioContext.createBiquadFilter();
+                    
+                    oscillator.connect(filter);
+                    filter.connect(gainNode);
+                    gainNode.connect(this.audioContext.destination);
+                    
+                    oscillator.frequency.setValueAtTime(60, this.audioContext.currentTime);
+                    oscillator.type = 'sawtooth';
+                    filter.frequency.setValueAtTime(200, this.audioContext.currentTime);
+                    filter.type = 'lowpass';
+                    
+                    gainNode.gain.setValueAtTime(0, this.audioContext.currentTime);
+                    gainNode.gain.linearRampToValueAtTime(0.1, this.audioContext.currentTime + 1);
+                    gainNode.gain.linearRampToValueAtTime(0, this.audioContext.currentTime + 10);
+                    
+                    oscillator.start(this.audioContext.currentTime);
+                    oscillator.stop(this.audioContext.currentTime + 10);
+                };
+            }
+            
+            createFanfare() {
+                return () => {
+                    if (!this.effectsEnabled || !this.audioContext) return;
+                    
+                    const notes = [523.25, 659.25, 783.99, 1046.50]; // C-E-G-C
+                    notes.forEach((freq, index) => {
+                        setTimeout(() => {
+                            this.createTone(freq, 0.4, 'triangle')();
+                        }, index * 150);
+                    });
+                };
+            }
+            
+            setupVisualizer() {
+                const visualizer = document.getElementById('audioVisualizer');
+                const bars = visualizer.querySelectorAll('.bar');
+                
+                setInterval(() => {
+                    if (this.musicEnabled) {
+                        bars.forEach(bar => {
+                            const height = Math.random() * 40 + 10;
+                            bar.style.height = height + 'px';
+                        });
+                    }
+                }, 100);
+            }
+            
+            play(soundName) {
+                if (this.sounds[soundName]) {
+                    this.sounds[soundName]();
+                }
+            }
+            
+            toggleMusic() {
+                this.musicEnabled = !this.musicEnabled;
+                const btn = document.getElementById('musicBtn');
+                btn.classList.toggle('muted', !this.musicEnabled);
+                return this.musicEnabled;
+            }
+            
+            toggleEffects() {
+                this.effectsEnabled = !this.effectsEnabled;
+                const btn = document.getElementById('effectsBtn');
+                btn.classList.toggle('muted', !this.effectsEnabled);
+                return this.effectsEnabled;
+            }
+        }
+        
+        // نظام إدارة اللعبة المتقدم
+        class DetectiveGame {
+            constructor() {
+                this.audioManager = new AudioManager();
+                this.gameState = {
+                    currentChapter: 1,
+                    currentCase: 0,
+                    score: 0,
+                    streak: 0,
+                    completedCases: 0,
+                    rank: 'مبتدئ',
+                    evidence: [],
+                    timeLeft: 0,
+                    timer: null,
+                    achievements: []
+                };
+                
+                this.cases = this.generateCases();
+                this.initializeGame();
+            }
+            
+            generateCases() {
+                return {
+                    chapter1: [
+                        {
+                            id: 'c1_001',
+                            title: 'لغز القلم المسموم',
+                            type: 'murder',
+                            difficulty: 'beginner',
+                            timeLimit: 0,
+                            points: 100,
+                            story: [
+                                {
+                                    character: 'كونان',
+                                    image: '👦',
+                                    text: 'وصلت إلى مدرسة تيتان الابتدائية حيث وجد المدير كوباياشي مغمياً عليه في مكتبه.'
+                                },
+                                {
+                                    character: 'د. أغاسا',
+                                    image: '👨‍🔬',
+                                    text: 'هناك قلم حبر أزرق ملقى بجانبه، وتحليل أولي يشير لوجود مادة سامة عليه.'
+                                },
+                                {
+                                    character: 'المفتش ميغوري',
+                                    image: '👮',
+                                    text: 'لدينا ثلاثة مشتبه بهم كانوا في المدرسة: الأستاذة يوشيدا، عامل النظافة تاناكا، وولي الأمر ساتو.'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'pen', title: 'القلم المسموم', description: 'قلم حبر أزرق يحتوي على سم ينتشر باللمس' },
+                                { id: 'fingerprints', title: 'البصمات', description: 'بصمات متعددة على القلم' },
+                                { id: 'timeline', title: 'الجدول الزمني', description: 'المدير فقد الوعي بعد اجتماع أولياء الأمور' }
+                            ],
+                            question: 'من المشتبه به الأكثر احتمالاً لارتكاب هذه الجريمة وما هو الدافع؟',
+                            answers: [
+                                { text: 'الأستاذة يوشيدا - انتقام من قرار إداري', correct: false },
+                                { text: 'عامل النظافة تاناكا - الوصول السهل لجميع المكاتب', correct: false },
+                                { text: 'ولي الأمر ساتو - دافع خفي وفرصة مثالية أثناء الاجتماع', correct: true },
+                                { text: 'حادث عرضي - لا يوجد قاتل محدد', correct: false }
+                            ],
+                            hint: 'فكر في من لديه الفرصة والدافع معاً. من يحتاج لوقت قصير ومحدود؟',
+                            unlocked: true
+                        },
+                        {
+                            id: 'c1_002',
+                            title: 'سر المكتبة المهجورة',
+                            type: 'mystery',
+                            difficulty: 'beginner',
+                            timeLimit: 0,
+                            points: 120,
+                            story: [
+                                {
+                                    character: 'آيومي',
+                                    image: '👧',
+                                    text: 'سمعنا أصواتاً غريبة تأتي من المكتبة القديمة في المدرسة ليلاً!'
+                                },
+                                {
+                                    character: 'جينتا',
+                                    image: '👦',
+                                    text: 'وجدنا كتباً متناثرة وآثار أقدام غريبة على الأرض المغبرة.'
+                                },
+                                {
+                                    character: 'ميتسوهيكو',
+                                    image: '👦',
+                                    text: 'هناك نور خافت يظهر من النوافذ أحياناً، لكن المكتبة مقفلة رسمياً.'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'footprints', title: 'آثار الأقدام', description: 'آثار أقدام صغيرة ومنتظمة' },
+                                { id: 'books', title: 'الكتب المتناثرة', description: 'كتب تاريخية قديمة خارج مكانها' },
+                                { id: 'light', title: 'الضوء الخافت', description: 'ضوء يظهر في أوقات منتظمة' }
+                            ],
+                            question: 'ما هو سر المكتبة المهجورة؟',
+                            answers: [
+                                { text: 'طالب يدرس سراً للامتحانات', correct: true },
+                                { text: 'شبح المكتبة القديمة يتجول', correct: false },
+                                { text: 'لص يبحث عن كتب نادرة', correct: false },
+                                { text: 'عامل صيانة ينظف المكان', correct: false }
+                            ],
+                            hint: 'الآثار منتظمة والأوقات ثابتة - هذا يدل على نشاط بشري طبيعي.',
+                            unlocked: false
+                        },
+                        {
+                            id: 'c1_003',
+                            title: 'لغز الطعام المختفي',
+                            type: 'theft',
+                            difficulty: 'beginner',
+                            timeLimit: 0,
+                            points: 90,
+                            story: [
+                                {
+                                    character: 'الطاهي',
+                                    image: '👨‍🍳',
+                                    text: 'كل يوم يختفي جزء من الطعام من المطبخ دون أثر!'
+                                },
+                                {
+                                    character: 'كونان',
+                                    image: '👦',
+                                    text: 'لاحظت أن الاختفاء يحدث دائماً بعد انتهاء وقت الغداء مباشرة.'
+                                },
+                                {
+                                    character: 'هيبارا',
+                                    image: '👧',
+                                    text: 'وجدت فتات طعام تؤدي لخزانة التنظيف، لكن الخزانة مقفلة.'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'crumbs', title: 'فتات الطعام', description: 'مسار يؤدي لخزانة التنظيف' },
+                                { id: 'timing', title: 'توقيت الاختفاء', description: 'يحدث دائماً بعد وقت الغداء' },
+                                { id: 'key', title: 'مفتاح الخزانة', description: 'من يملك مفتاح خزانة التنظيف؟' }
+                            ],
+                            question: 'من يسرق الطعام ولماذا؟',
+                            answers: [
+                                { text: 'طالب جائع يخفي الطعام للأكل لاحقاً', correct: true },
+                                { text: 'فئران كبيرة تعيش في الخزانة', correct: false },
+                                { text: 'عامل نظافة يأخذ بقايا الطعام', correct: false },
+                                { text: 'مدير المدرسة يوفر في ميزانية الطعام', correct: false }
+                            ],
+                            hint: 'التوقيت مهم، ومن يحتاج الطعام أكثر في المدرسة؟',
+                            unlocked: false
+                        },
+                        {
+                            id: 'c1_004',
+                            title: 'رسالة التهديد الغامضة',
+                            type: 'mystery',
+                            difficulty: 'intermediate',
+                            timeLimit: 0,
+                            points: 150,
+                            story: [
+                                {
+                                    character: 'مدير المدرسة',
+                                    image: '👨‍💼',
+                                    text: 'وصلتني رسالة تهديد مكتوبة بحروف مقطعة من المجلات!'
+                                },
+                                {
+                                    character: 'كونان',
+                                    image: '👦',
+                                    text: 'الرسالة تقول: "إذا لم تلغِ قرار الامتحان الجديد، ستندم". الخط والورق يدلان على مصدر محدد.'
+                                },
+                                {
+                                    character: 'هيبارا',
+                                    image: '👧',
+                                    text: 'حللت الورق والحبر. الورق من نوع خاص يُستخدم في مطبعة المدرسة، والمجلات من أعداد حديثة.'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'paper', title: 'نوع الورق', description: 'ورق مطبعة المدرسة الخاص' },
+                                { id: 'magazines', title: 'المجلات المستخدمة', description: 'مجلات تعليمية حديثة' },
+                                { id: 'decision', title: 'قرار الامتحان', description: 'قرار جديد أثار جدلاً' }
+                            ],
+                            question: 'من كتب رسالة التهديد؟',
+                            answers: [
+                                { text: 'طالب غاضب من قرار الامتحان', correct: false },
+                                { text: 'ولي أمر معترض على النظام الجديد', correct: false },
+                                { text: 'أستاذ يعارض السياسة التعليمية الجديدة', correct: true },
+                                { text: 'موظف في المطبعة', correct: false }
+                            ],
+                            hint: 'من لديه وصول سهل لمطبعة المدرسة والمجلات التعليمية؟',
+                            unlocked: false
+                        },
+                        {
+                            id: 'c1_005',
+                            title: 'اختبار المحقق الصغير',
+                            type: 'mystery',
+                            difficulty: 'intermediate',
+                            timeLimit: 300,
+                            points: 200,
+                            story: [
+                                {
+                                    character: 'د. أغاسا',
+                                    image: '👨‍🔬',
+                                    text: 'أعددت لك اختباراً نهائياً للفصل الأول! هذه قضية معقدة تجمع كل ما تعلمته.'
+                                },
+                                {
+                                    character: 'كونان',
+                                    image: '👦',
+                                    text: 'في متجر الحلوى، اختفت صندوق الكاش والكاميرات لم تسجل شيئاً غريباً. لكن هناك تفاصيل مهمة.'
+                                },
+                                {
+                                    character: 'صاحب المتجر',
+                                    image: '👨‍💼',
+                                    text: 'المتجر كان مفتوحاً طوال الوقت، وكان لدي ثلاثة زبائن: طفل، امرأة مسنة، ورجل في منتصف العمر.'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'camera', title: 'تسجيلات الكاميرا', description: 'لا تظهر أي سلوك مشبوه' },
+                                { id: 'customers', title: 'الزبائن الثلاثة', description: 'كل واحد منهم كان وحده مع الصندوق' },
+                                { id: 'timing', title: 'وقت الاكتشاف', description: 'اكتُشف الاختفاء بعد إغلاق المتجر' },
+                                { id: 'cashbox', title: 'صندوق النقود', description: 'اختفى دون كسر أو عنف' }
+                            ],
+                            question: 'كيف اختفى صندوق النقود دون أن تسجله الكاميرات؟',
+                            answers: [
+                                { text: 'السارق أعطل الكاميرات مؤقتاً', correct: false },
+                                { text: 'الطفل أخذه أثناء انشغال صاحب المتجر', correct: false },
+                                { text: 'صاحب المتجر نفسه أخفاه لأغراض التأمين', correct: true },
+                                { text: 'المرأة المسنة استخدمت خدعة سحرية', correct: false }
+                            ],
+                            hint: 'إذا لم تظهر الكاميرات شيئاً مشبوهاً، فربما الجريمة لم تحدث أمامها أصلاً!',
+                            unlocked: false
+                        }
+                    ],
+                    
+                    chapter2: [
+                        {
+                            id: 'c2_001',
+                            title: 'جريمة في القطار السريع',
+                            type: 'murder',
+                            difficulty: 'intermediate',
+                            timeLimit: 480,
+                            points: 250,
+                            story: [
+                                {
+                                    character: 'كونان',
+                                    image: '👦',
+                                    text: 'في القطار السريع من طوكيو لأوساكا، وُجد رجل أعمال مقتولاً في مقصورته المغلقة.'
+                                },
+                                {
+                                    character: 'المفتش ميغوري',
+                                    image: '👮',
+                                    text: 'الضحية هو السيد ياماموتو، والقتل حدث بسكين حاد بين الساعة 2-3 صباحاً.'
+                                },
+                                {
+                                    character: 'مضيف القطار',
+                                    image: '👨‍✈️',
+                                    text: 'أربعة مسافرين في نفس العربة: طبيب، محامي، مهندس، وطاهي مشهور.'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'murder_weapon', title: 'سلاح الجريمة', description: 'سكين جراحي حاد ونظيف' },
+                                { id: 'gloves', title: 'القفازات المطاطية', description: 'وُجدت في سلة المهملات' },
+                                { id: 'time_death', title: 'وقت الوفاة', description: 'بين 2-3 صباحاً حسب الطب الشرعي' },
+                                { id: 'locked_door', title: 'الباب المغلق', description: 'المقصورة كانت مغلقة من الداخل' }
+                            ],
+                            question: 'من القاتل وكيف تمكن من الهروب من الغرفة المغلقة؟',
+                            answers: [
+                                { text: 'الطبيب - استخدم معرفته الطبية وأدواته الجراحية', correct: true },
+                                { text: 'المحامي - كان لديه دافع قانوني ضد الضحية', correct: false },
+                                { text: 'الطاهي - استخدم سكينه المهنية في الجريمة', correct: false },
+                                { text: 'المهندس - صمم آلية للهروب من الغرفة', correct: false }
+                            ],
+                            hint: 'من يملك المعرفة والأدوات اللازمة لقتل نظيف ومدروس؟',
+                            unlocked: false
+                        },
+                        {
+                            id: 'c2_002',
+                            title: 'مؤامرة الوراثة الكبرى',
+                            type: 'conspiracy',
+                            difficulty: 'intermediate',
+                            timeLimit: 600,
+                            points: 300,
+                            story: [
+                                {
+                                    character: 'المحامي كيساكي',
+                                    image: '👩‍💼',
+                                    text: 'عائلة ثرية فقدت رب الأسرة فجأة قبل توقيع وصية جديدة كانت ستغير كل شيء.'
+                                },
+                                {
+                                    character: 'كونان',
+                                    image: '👦',
+                                    text: 'الوصية القديمة تعطي كل شيء للابن الأكبر، والجديدة كانت ستوزع الثروة بالتساوي.'
+                                },
+                                {
+                                    character: 'أكيرا (الابن الأكبر)',
+                                    image: '👨',
+                                    text: 'أبي مات بنوبة قلبية طبيعية، وأنا لست بحاجة لقتله للحصول على الوراثة!'
+                                },
+                                {
+                                    character: 'يوكي (الابن الأوسط)',
+                                    image: '👨‍💼',
+                                    text: 'كنت في ديون ضخمة، نعم، لكن أبي وعدني بالمساعدة في الوصية الجديدة.'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'old_will', title: 'الوصية القديمة', description: 'تورث كل شيء للابن الأكبر' },
+                                { id: 'new_will_draft', title: 'مسودة الوصية الجديدة', description: 'توزع الثروة بالتساوي' },
+                                { id: 'heart_attack', title: 'تقرير الوفاة', description: 'نوبة قلبية مفاجئة' },
+                                { id: 'debts', title: 'ديون الابن الأوسط', description: 'ملايين الينات من القروض' },
+                                { id: 'medication', title: 'أدوية القلب', description: 'زجاجة فارغة بجانب المتوفى' }
+                            ],
+                            question: 'هل كانت وفاة الأب طبيعية أم مدبرة، ومن المستفيد الحقيقي؟',
+                            answers: [
+                                { text: 'وفاة طبيعية والابن الأكبر مستفيد بالصدفة', correct: false },
+                                { text: 'الابن الأوسط قتل أباه لمنع تغيير الوصية', correct: false },
+                                { text: 'الابن الأكبر أخفى أدوية أبيه ليموت قبل تغيير الوصية', correct: true },
+                                { text: 'مؤامرة خارجية من أعداء العائلة', correct: false }
+                            ],
+                            hint: 'أحياناً القتل يكون بعدم الفعل وليس بالفعل. من المستفيد الحقيقي من الوضع الحالي؟',
+                            unlocked: false
+                        },
+                        {
+                            id: 'c2_003',
+                            title: 'سر المتحف المسكون',
+                            type: 'mystery',
+                            difficulty: 'intermediate',
+                            timeLimit: 0,
+                            points: 220,
+                            story: [
+                                {
+                                    character: 'مدير المتحف',
+                                    image: '👨‍💼',
+                                    text: 'القطع الأثرية تتحرك ليلاً، والحراس يسمعون أصواتاً غريبة وخطوات في القاعات الفارغة.'
+                                },
+                                {
+                                    character: 'الحارس الليلي',
+                                    image: '👮',
+                                    text: 'رأيت بعيني ظلالاً تتحرك، وسمعت أصوات موسيقى قديمة تأتي من قاعة الآثار المصرية!'
+                                },
+                                {
+                                    character: 'هيبارا',
+                                    image: '👧',
+                                    text: 'لاحظت أن الحوادث تحدث فقط في الليالي التي لا يعمل فيها نظام التكييف. هذا مؤشر مهم.'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'moving_artifacts', title: 'القطع المتحركة', description: 'تماثيل وأواني في مواضع مختلفة صباحاً' },
+                                { id: 'sounds', title: 'الأصوات الليلية', description: 'موسيقى قديمة وخطوات غامضة' },
+                                { id: 'air_conditioning', title: 'نظام التكييف', description: 'الحوادث تحدث عند إيقافه فقط' },
+                                { id: 'security_cameras', title: 'كاميرات المراقبة', description: 'تظهر ظلال غريبة وحركات مبهمة' }
+                            ],
+                            question: 'ما هو السر وراء الظواهر الغريبة في المتحف؟',
+                            answers: [
+                                { text: 'أرواح شريرة مرتبطة بالآثار القديمة', correct: false },
+                                { text: 'لص محترف يستغل الخرافات لسرقة القطع', correct: true },
+                                { text: 'تجارب علمية سرية في الطابق السفلي', correct: false },
+                                { text: 'نظام أمني معطل يخلق أوهاماً بصرية', correct: false }
+                            ],
+                            hint: 'ربط الحوادث بنظام التكييف مفتاح الحل. متى يكون اللص في أمان أكثر؟',
+                            unlocked: false
+                        },
+                        {
+                            id: 'c2_004',
+                            title: 'جريمة القمار الإلكتروني',
+                            type: 'theft',
+                            difficulty: 'advanced',
+                            timeLimit: 420,
+                            points: 350,
+                            story: [
+                                {
+                                    character: 'صاحب صالة الألعاب',
+                                    image: '👨‍💼',
+                                    text: 'آلات القمار الإلكترونية تدفع جوائز أكبر من المبرمج! نفقد آلاف الدولارات يومياً!'
+                                },
+                                {
+                                    character: 'كونان',
+                                    image: '👦',
+                                    text: 'اللاعب الفائز دائماً هو نفس الشخص - رجل في الخمسينيات يأتي في أوقات محددة.'
+                                },
+                                {
+                                    character: 'تقني الصيانة',
+                                    image: '👨‍🔧',
+                                    text: 'فحصت الآلات مراراً، لا يوجد خلل تقني واضح في البرمجة أو الأجهزة.'
+                                },
+                                {
+                                    character: 'هيبارا',
+                                    image: '👧',
+                                    text: 'رصدت إشارات راديوية غريبة تنبعث بالقرب من الآلات أثناء فوز هذا الرجل.'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'winning_pattern', title: 'نمط الفوز', description: 'نفس الشخص يفوز في أوقات محددة' },
+                                { id: 'radio_signals', title: 'الإشارات الراديوية', description: 'تردد مشبوه أثناء اللعب' },
+                                { id: 'machine_code', title: 'كود الآلة', description: 'البرمجة سليمة ظاهرياً' },
+                                { id: 'timing', title: 'توقيت محدد', description: 'الفوز يحدث في أوقات معينة فقط' }
+                            ],
+                            question: 'كيف يتلاعب اللاعب بآلات القمار؟',
+                            answers: [
+                                { text: 'يستخدم جهاز تحكم عن بعد لتعديل نتائج الآلة', correct: true },
+                                { text: 'لديه معرفة مسبقة بخوارزمية الآلة', correct: false },
+                                { text: 'يتواطأ مع موظف في الصالة', correct: false },
+                                { text: 'يستخدم برمجية خبيثة لاختراق النظام', correct: false }
+                            ],
+                            hint: 'الإشارات الراديوية والتوقيت المحدد يشيران لتدخل خارجي في عمل الآلة.',
+                            unlocked: false
+                        },
+                        {
+                            id: 'c2_005',
+                            title: 'مؤامرة الشركة الدوائية',
+                            type: 'conspiracy',
+                            difficulty: 'advanced',
+                            timeLimit: 600,
+                            points: 400,
+                            story: [
+                                {
+                                    character: 'د. أغاسا',
+                                    image: '👨‍🔬',
+                                    text: 'عالم في شركة أدوية كبرى مات في "حادث مختبر"، لكن كان على وشك كشف فضيحة كبيرة.'
+                                },
+                                {
+                                    character: 'زميل الضحية',
+                                    image: '👨‍🔬',
+                                    text: 'الدكتور كيمورا اكتشف أن دواءً جديداً له آثار جانبية خطيرة، والشركة تخفي هذا!'
+                                },
+                                {
+                                    character: 'مدير الشركة',
+                                    image: '👔',
+                                    text: 'هذه اتهامات باطلة! الدكتور كيمورا مات بحادث مختبري مؤسف أثناء تجربة روتينية.'
+                                },
+                                {
+                                    character: 'المفتش ميغوري',
+                                    image: '👮',
+                                    text: 'الأدلة تشير لحادث، لكن هناك تفاصيل مريبة في طريقة حدوث الانفجار.'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'explosion', title: 'انفجار المختبر', description: 'انفجار "عرضي" قتل العالم' },
+                                { id: 'hidden_data', title: 'البيانات المخفية', description: 'تقارير تظهر خطورة الدواء الجديد' },
+                                { id: 'company_stocks', title: 'أسهم الشركة', description: 'ستنهار قيمتها لو ظهرت الحقيقة' },
+                                { id: 'security_footage', title: 'تسجيلات الأمن', description: 'شخص مجهول دخل المختبر قبل الحادث' }
+                            ],
+                            question: 'هل كان موت العالم حادثاً أم جريمة قتل مدبرة؟',
+                            answers: [
+                                { text: 'حادث مختبري مؤسف لا علاقة له بالمؤامرة', correct: false },
+                                { text: 'قتل مدبر من قبل إدارة الشركة لإخفاء الفضيحة', correct: true },
+                                { text: 'انتحار العالم بسبب ضغوط العمل', correct: false },
+                                { text: 'تخريب من شركة منافسة', correct: false }
+                            ],
+                            hint: 'انظر للأدلة المالية والتسجيلات الأمنية. من المستفيد الأكبر من موت العالم؟',
+                            unlocked: false
+                        },
+                        {
+                            id: 'c2_006',
+                            title: 'لغز الغرفة المقلوبة',
+                            type: 'mystery',
+                            difficulty: 'advanced',
+                            timeLimit: 480,
+                            points: 380,
+                            story: [
+                                {
+                                    character: 'كونان',
+                                    image: '👦',
+                                    text: 'في فندق فاخر، وُجدت غرفة كاملة مقلوبة رأساً على عقب - الأثاث على السقف والأشياء تتحدى الجاذبية!'
+                                },
+                                {
+                                    character: 'مدير الفندق',
+                                    image: '👨‍💼',
+                                    text: 'هذا مستحيل! الغرفة كانت طبيعية بالأمس، واليوم وجدناها هكذا دون أي تفسير منطقي.'
+                                },
+                                {
+                                    character: 'عامل الصيانة',
+                                    image: '👨‍🔧',
+                                    text: 'سمعت أصوات غريبة ليلاً، وكأن شيئاً ثقيلاً يتحرك فوق الرؤوس.'
+                                },
+                                {
+                                    character: 'ضيف الفندق',
+                                    image: '👤',
+                                    text: 'أقيم في الغرفة المجاورة، ولم أسمع أي شيء! هذا سحر أسود بلا شك!'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'upside_down_room', title: 'الغرفة المقلوبة', description: 'كل شيء معلق في السقف' },
+                                { id: 'construction', title: 'أعمال إنشاء', description: 'تجديدات حديثة في الفندق' },
+                                { id: 'elevator_shaft', title: 'بئر المصعد', description: 'يمر بجانب الغرفة المتضررة' },
+                                { id: 'adhesive_traces', title: 'آثار لاصق', description: 'مواد لاصقة قوية على قطع الأثاث' }
+                            ],
+                            question: 'كيف أصبحت الغرفة مقلوبة رأساً على عقب؟',
+                            answers: [
+                                { text: 'ظاهرة خارقة للطبيعة حدثت في الفندق', correct: false },
+                                { text: 'أعمال تجديد خطأ - بناء الغرفة مقلوبة بالخطأ', correct: false },
+                                { text: 'خدعة فنية معقدة باستخدام لاصق قوي ومعدات رفع', correct: true },
+                                { text: 'تجربة علمية سرية لتحدي الجاذبية', correct: false }
+                            ],
+                            hint: 'آثار اللاصق وبئر المصعد مفاتيح مهمة. كيف يمكن رفع الأثاث للسقف؟',
+                            unlocked: false
+                        },
+                        {
+                            id: 'c2_007',
+                            title: 'خدعة السحر القاتلة',
+                            type: 'murder',
+                            difficulty: 'advanced',
+                            timeLimit: 540,
+                            points: 420,
+                            story: [
+                                {
+                                    character: 'الساحر العظيم',
+                                    image: '🎩',
+                                    text: 'أثناء عرضي المسرحي الأخير، مات مساعدي في صندوق الاختفاء أمام ألف متفرج!'
+                                },
+                                {
+                                    character: 'كونان',
+                                    image: '👦',
+                                    text: 'الخدعة تتطلب دخول المساعد للصندوق، ثم يختفي ويظهر في مكان آخر. لكن هذه المرة لم يظهر أبداً.'
+                                },
+                                {
+                                    character: 'شرطة المسرح',
+                                    image: '👮',
+                                    text: 'فتحنا الصندوق ووجدنا المساعد ميتاً بطعنة في القلب، والصندوق محكم الإغلاق.'
+                                },
+                                {
+                                    character: 'مدير المسرح',
+                                    image: '👔',
+                                    text: 'الساحر وضيوفه الثلاثة كانوا أمام الجمهور طوال الوقت. كيف حدثت الجريمة؟'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'magic_box', title: 'صندوق السحر', description: 'محكم الإغلاق مع آلية سرية' },
+                                { id: 'stab_wound', title: 'طعنة القلب', description: 'ضربة دقيقة وقاتلة' },
+                                { id: 'stage_mechanism', title: 'آلية المسرح', description: 'نظام معقد للخدع السحرية' },
+                                { id: 'audience_witness', title: 'شهادة الجمهور', description: 'ألف شاهد رأوا كل شيء' }
+                            ],
+                            question: 'كيف قُتل المساعد في صندوق مغلق أمام ألف شاهد؟',
+                            answers: [
+                                { text: 'الساحر استخدم آلية مخفية في الصندوق لطعن مساعده', correct: true },
+                                { text: 'أحد الضيوف تسلل للخلف وقتل المساعد', correct: false },
+                                { text: 'المساعد قتل نفسه عن طريق الخطأ', correct: false },
+                                { text: 'شخص مخفي داخل آلية المسرح نفذ الجريمة', correct: false }
+                            ],
+                            hint: 'الخدعة السحرية نفسها كانت وسيلة القتل. كيف تعمل آلية الاختفاء؟',
+                            unlocked: false
+                        },
+                        {
+                            id: 'c2_008',
+                            title: 'نهاية الفصل الثاني - امتحان المحقق المتقدم',
+                            type: 'mystery',
+                            difficulty: 'expert',
+                            timeLimit: 900,
+                            points: 500,
+                            story: [
+                                {
+                                    character: 'د. أغاسا',
+                                    image: '👨‍🔬',
+                                    text: 'تهانينا على إنجاز الفصل الثاني! الآن اختبارك النهائي: قضية تجمع كل ما تعلمته حتى الآن.'
+                                },
+                                {
+                                    character: 'كونان',
+                                    image: '👦',
+                                    text: 'في مجمع سكني فاخر، قُتل رجل ثري في شقته المحصنة، والقاتل اختفى بلا أثر.'
+                                },
+                                {
+                                    character: 'المفتش ميغوري',
+                                    image: '👮',
+                                    text: 'الضحية كان محاطاً بالأعداء: شريك متخاصم، زوجة طامعة، ابن مدين، وحارس شخصي مرفوص.'
+                                },
+                                {
+                                    character: 'هيبارا',
+                                    image: '👧',
+                                    text: 'الشقة في الطابق العشرين، والمصاعد تحتاج بطاقة مرور، والنوافذ محكمة الإغلاق.'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'secured_apartment', title: 'الشقة المحصنة', description: 'طابق عشرين، مصاعد محمية، نوافذ مغلقة' },
+                                { id: 'four_suspects', title: 'أربعة مشتبه بهم', description: 'كل واحد لديه دافع قوي للقتل' },
+                                { id: 'access_cards', title: 'بطاقات الوصول', description: 'سجل دخول وخروج إلكتروني' },
+                                { id: 'murder_time', title: 'وقت الجريمة', description: '9 مساءً بالضبط حسب الساعة المكسورة' },
+                                { id: 'escape_route', title: 'طريق الهروب', description: 'لا يوجد طريق واضح للهروب' }
+                            ],
+                            question: 'من القاتل وكيف دخل وخرج من الشقة المحصنة؟',
+                            answers: [
+                                { text: 'الشريك استخدم بطاقة مزورة ودرج الطوارئ', correct: false },
+                                { text: 'الزوجة استخدمت مفتاحها وادعت عدم وجودها', correct: false },
+                                { text: 'الابن دخل بمفتاحه وخرج عبر نظام التهوية', correct: false },
+                                { text: 'الحارس المرفوص لم يغادر أصلاً - كان مختبئاً في الشقة', correct: true }
+                            ],
+                            hint: 'أحياناً أفضل مكان للاختباء هو المكان الذي لا يفتش فيه أحد. متى كانت آخر مرة رُؤي فيها الحارس؟',
+                            unlocked: false
+                        }
+                    ],
+                    
+                    chapter3: [
+                        {
+                            id: 'c3_001',
+                            title: 'مؤامرة اختفاء العالم',
+                            type: 'conspiracy',
+                            difficulty: 'advanced',
+                            timeLimit: 720,
+                            points: 450,
+                            story: [
+                                {
+                                    character: 'هيبارا',
+                                    image: '👧',
+                                    text: 'عالم مشهور في الذكاء الاصطناعي اختفى من مختبره المحصن، وكأنه تبخر في الهواء!'
+                                },
+                                {
+                                    character: 'مساعد العالم',
+                                    image: '👨‍🔬',
+                                    text: 'الدكتور هاشيموتو كان يعمل على مشروع سري، وتلقى تهديدات من جهات مجهولة.'
+                                },
+                                {
+                                    character: 'أمن المختبر',
+                                    image: '👮‍♂️',
+                                    text: 'كل أنظمة الأمان تعمل بشكل طبيعي، لا توجد علامات اقتحام أو عنف.'
+                                },
+                                {
+                                    character: 'كونان',
+                                    image: '👦',
+                                    text: 'لكن وجدت آثار كيماوية غريبة في المختبر، ونمط إشعاعي غير طبيعي.'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'ai_project', title: 'مشروع الذكاء الاصطناعي', description: 'تقنية متقدمة قد تغير العالم' },
+                                { id: 'chemical_traces', title: 'آثار كيماوية', description: 'مركبات غير معروفة في موقع الاختفاء' },
+                                { id: 'radiation_pattern', title: 'إشعاع غريب', description: 'قراءات إشعاعية غير طبيعية' },
+                                { id: 'security_system', title: 'نظام الأمان', description: 'لم يسجل أي اختراق' },
+                                { id: 'threats', title: 'التهديدات', description: 'رسائل مجهولة المصدر' }
+                            ],
+                            question: 'كيف اختفى العالم من مختبر محصن؟',
+                            answers: [
+                                { text: 'اختطفته منظمة إجرامية لسرقة أبحاثه', correct: false },
+                                { text: 'هرب بنفسه خوفاً من خطر يهدده', correct: false },
+                                { text: 'تجربة علمية خارجة عن السيطرة أدت لاختفائه', correct: true },
+                                { text: 'قتل وأخفيت الجثة بطريقة متقنة', correct: false }
+                            ],
+                            hint: 'الآثار الكيماوية والإشعاعية تشير لتجربة علمية. ماذا لو كانت تجربته نجحت بطريقة غير متوقعة؟',
+                            unlocked: false
+                        },
+                        
+                        // المزيد من القضايا المعقدة للفصل الثالث...
+                        {
+                            id: 'c3_007',
+                            title: 'الكشف عن المنظمة السوداء',
+                            type: 'conspiracy',
+                            difficulty: 'master',
+                            timeLimit: 1200,
+                            points: 800,
+                            story: [
+                                {
+                                    character: 'كونان',
+                                    image: '👦',
+                                    text: 'أخيراً وصلت لخيوط تقود للمنظمة السوداء! كل القضايا السابقة كانت مترابطة.'
+                                },
+                                {
+                                    character: 'هيبارا',
+                                    image: '👧',
+                                    text: 'المنظمة أقوى مما تتخيل، وهم يراقبوننا. هذا خطر حقيقي على حياتنا.'
+                                },
+                                {
+                                    character: 'جين',
+                                    image: '👤',
+                                    text: 'ظننت أنك مت، شيري... لكن يبدو أن لدينا فأرين صغيرين يتطفلان على أمورنا.'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'organization_network', title: 'شبكة المنظمة', description: 'خريطة معقدة من الاتصالات الإجرامية' },
+                                { id: 'aptx4869', title: 'دواء APTX-4869', description: 'السم الذي حولك لطفل' },
+                                { id: 'member_list', title: 'قائمة الأعضاء', description: 'أسماء رمزية للمجرمين الخطرين' },
+                                { id: 'secret_locations', title: 'المواقع السرية', description: 'مختبرات ومخابئ المنظمة' }
+                            ],
+                            question: 'ما هي الخطة الأمثل لمواجهة المنظمة السوداء؟',
+                            answers: [
+                                { text: 'مواجهة مباشرة مع الشرطة', correct: false },
+                                { text: 'جمع الأدلة تدريجياً وضرب المنظمة من الداخل', correct: true },
+                                { text: 'الهروب والاختباء إلى الأبد', correct: false },
+                                { text: 'الكشف عن هوية كونان للجميع', correct: false }
+                            ],
+                            hint: 'الصبر والذكاء أقوى من القوة المباشرة. كيف يمكن استغلال معرفتك بهويتهم؟',
+                            unlocked: false
+                        }
+                    ],
+                    
+                    chapter4: [
+                        {
+                            id: 'c4_001',
+                            title: 'المواجهة الأولى مع جين',
+                            type: 'conspiracy',
+                            difficulty: 'master',
+                            timeLimit: 900,
+                            points: 600,
+                            story: [
+                                {
+                                    character: 'جين',
+                                    image: '👤',
+                                    text: 'أخيراً التقينا وجهاً لوجه، أيها المحقق الصغير. هل تظن أنك تستطيع إيقافنا؟'
+                                },
+                                {
+                                    character: 'كونان',
+                                    image: '👦',
+                                    text: 'أعرف كل شيء عن مخططاتكم، وسأوقفكم مهما كلف الأمر!'
+                                },
+                                {
+                                    character: 'هيبارا',
+                                    image: '👧',
+                                    text: 'كن حذراً يا كونان، جين لا يتردد في القتل. هذا ليس وقت البطولات!'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'gin_location', title: 'موقع جين', description: 'مكان اللقاء محاط بالمخاطر' },
+                                { id: 'escape_plan', title: 'خطة الهروب', description: 'طرق متعددة للنجاة' },
+                                { id: 'evidence_package', title: 'حزمة الأدلة', description: 'كل ما جمعته ضد المنظمة' }
+                            ],
+                            question: 'ما هي أفضل استراتيجية للتعامل مع جين؟',
+                            answers: [
+                                { text: 'المواجهة المباشرة والاعتماد على الأدلة', correct: false },
+                                { text: 'استخدام الذكاء والمكر لإفلاته من الفخ', correct: true },
+                                { text: 'طلب المساعدة من الشرطة فوراً', correct: false },
+                                { text: 'الاستسلام والتفاوض', correct: false }
+                            ],
+                            hint: 'جين خطير ومسلح. الذكاء والتخطيط أهم من الشجاعة المتهورة.',
+                            unlocked: false
+                        },
+                        {
+                            id: 'c4_005',
+                            title: 'النهاية الكبرى - سقوط المنظمة',
+                            type: 'conspiracy',
+                            difficulty: 'master',
+                            timeLimit: 1800,
+                            points: 1000,
+                            story: [
+                                {
+                                    character: 'كونان',
+                                    image: '👦',
+                                    text: 'هذه هي اللحظة الحاسمة. كل ما عملت عليه يؤدي لهذه المواجهة النهائية.'
+                                },
+                                {
+                                    character: 'المنظمة السوداء',
+                                    image: '👥',
+                                    text: 'لن تتمكن من إيقافنا! لدينا خطط احتياطية لا تتخيلها!'
+                                },
+                                {
+                                    character: 'المفتش ميغوري',
+                                    image: '👮',
+                                    text: 'بفضل أدلتك، تمكنا من تطويق جميع أفراد المنظمة. هذا انتصار للعدالة!'
+                                },
+                                {
+                                    character: 'د. أغاسا',
+                                    image: '👨‍🔬',
+                                    text: 'أخيراً يمكنني العمل على إعادتك لجسدك الأصلي بأمان!'
+                                }
+                            ],
+                            evidence: [
+                                { id: 'final_evidence', title: 'الأدلة الحاسمة', description: 'كل ما تحتاجه لإسقاط المنظمة' },
+                                { id: 'antidote', title: 'الترياق', description: 'علاج للعودة لجسدك الطبيعي' },
+                                { id: 'justice_victory', title: 'انتصار العدالة', description: 'النهاية التي عملت من أجلها' }
+                            ],
+                            question: 'كيف تريد أن تنهي رحلة المحقق كونان؟',
+                            answers: [
+                                { text: 'العودة لجسد شينيتشي والكشف عن الحقيقة للجميع', correct: true },
+                                { text: 'البقاء كونان ومتابعة حل القضايا', correct: false },
+                                { text: 'الاختفاء مع هيبارا لحياة هادئة', correct: false },
+                                { text: 'تأسيس وكالة تحقيقات خاصة', correct: false }
+                            ],
+                            hint: 'بعد رحلة طويلة، حان وقت العودة للحياة الطبيعية مع الاحتفاظ بالذكريات.',
+                            unlocked: false
+                        }
+                    ]
+                };
+            }
+            
+            initializeGame() {
+                this.setupEventListeners();
+                this.updateDisplay();
+                this.createParticleSystem();
+                this.playBackgroundMusic();
+                this.showWelcomeMessage();
+            }
+            
+            setupEventListeners() {
+                // أزرار الصوت
+                document.getElementById('musicBtn').addEventListener('click', () => {
+                    const isEnabled = this.audioManager.toggleMusic();
+                    this.showNotification(isEnabled ? 'تم تشغيل الموسيقى 🎵' : 'تم إيقاف الموسيقى 🔇');
+                    this.audioManager.play('click');
+                });
+                
+                document.getElementById('effectsBtn').addEventListener('click', () => {
+                    const isEnabled = this.audioManager.toggleEffects();
+                    this.showNotification(isEnabled ? 'تم تشغيل المؤثرات 🔊' : 'تم إيقاف المؤثرات 🔇');
+                    this.audioManager.play('click');
+                });
+                
+                // أزرار التحكم في التحقيق
+                document.getElementById('backToMainBtn').addEventListener('click', () => {
+                    this.returnToMainScreen();
+                });
+                
+                document.getElementById('hintBtn').addEventListener('click', () => {
+                    this.showHint();
+                });
+                
+                document.getElementById('evidenceBtn').addEventListener('click', () => {
+                    this.toggleEvidenceBoard();
+                });
+                
+                document.getElementById('notepadBtn').addEventListener('click', () => {
+                    this.showNotepad();
+                });
+                
+                document.getElementById('nextBtn').addEventListener('click', () => {
+                    this.nextCase();
+                });
+            }
+            
+            updateDisplay() {
+                this.updateStats();
+                this.displayAllCases();
+                this.updateProgress();
+            }
+            
+            updateStats() {
+                document.getElementById('totalScore').textContent = this.gameState.score.toLocaleString();
+                document.getElementById('completedCases').textContent = this.gameState.completedCases;
+                document.getElementById('currentStreak').textContent = this.gameState.streak;
+                document.getElementById('detectiveRank').textContent = this.gameState.rank;
+            }
+            
+            displayAllCases() {
+                this.displayChapterCases('chapter1', 1);
+                this.displayChapterCases('chapter2', 2);
+                this.displayChapterCases('chapter3', 3);
+                this.displayChapterCases('chapter4', 4);
+            }
+            
+            displayChapterCases(chapterKey, chapterNum) {
+                const container = document.getElementById(`${chapterKey}Cases`);
+                if (!container) return;
+                
+                container.innerHTML = '';
+                const cases = this.cases[chapterKey];
+                
+                cases.forEach((case_, index) => {
+                    const caseCard = this.createCaseCard(case_, chapterKey, index);
+                    container.appendChild(caseCard);
+                });
+                
+                // تحديث تقدم الفصل
+                const completed = cases.filter(c => c.unlocked && c.completed).length;
+                const progressElement = document.getElementById(`${chapterKey}Progress`);
+                if (progressElement) {
+                    progressElement.textContent = `${completed}/${cases.length}`;
+                }
+            }
+            
+            createCaseCard(case_, chapterKey, index) {
+                const card = document.createElement('div');
+                card.className = `case-card ${this.getCaseStatus(case_)}`;
+                
+                const difficultyText = {
+                    'beginner': 'مبتدئ',
+                    'intermediate': 'متوسط', 
+                    'advanced': 'متقدم',
+                    'expert': 'خبير',
+                    'master': 'أسطوري'
+                }[case_.difficulty];
+                
+                const typeText = {
+                    'murder': 'جريمة قتل',
+                    'theft': 'سرقة',
+                    'mystery': 'لغز',
+                    'conspiracy': 'مؤامرة'
+                }[case_.type];
+                
+                card.innerHTML = `
+                    <div class="case-header">
+                        <div>
+                            <div class="case-title">${case_.title}</div>
+                            <div class="case-meta">
+                                <span class="difficulty-badge difficulty-${case_.difficulty}">${difficultyText}</span>
+                                <span class="type-badge type-${case_.type}">${typeText}</span>
+                                ${case_.timeLimit ? `<span class="reward-badge">⏱️ ${case_.timeLimit}ث</span>` : ''}
+                            </div>
+                        </div>
+                        <div class="case-points">${case_.points} نقطة</div>
+                    </div>
+                    <div class="case-description">${case_.story[0].text.substring(0, 100)}...</div>
+                    <div class="case-rewards">
+                        <div class="case-status ${this.getStatusClass(case_)}">${this.getStatusText(case_)}</div>
+                    </div>
+                `;
+                
+                if (case_.unlocked) {
+                    card.addEventListener('click', () => {
+                        this.startCase(chapterKey, index);
+                        this.audioManager.play('click');
+                    });
+                }
+                
+                return card;
+            }
+            
+            getCaseStatus(case_) {
+                if (!case_.unlocked) return 'locked';
+                if (case_.completed) return 'completed';
+                return 'available';
+            }
+            
+            getStatusClass(case_) {
+                if (!case_.unlocked) return 'status-locked';
+                if (case_.completed) return 'status-completed';
+                return 'status-available';
+            }
+            
+            getStatusText(case_) {
+                if (!case_.unlocked) return '🔒 مقفل';
+                if (case_.completed) return '✅ مكتمل';
+                return '🎯 متاح';
+            }
+            
+            startCase(chapterKey, caseIndex) {
+                const case_ = this.cases[chapterKey][caseIndex];
+                if (!case_.unlocked) return;
+                
+                this.gameState.currentChapter = parseInt(chapterKey.replace('chapter', ''));
+                this.gameState.currentCase = caseIndex;
+                
+                this.showInvestigationScreen();
+                this.displayCase(case_);
+                this.audioManager.play('mystery');
+                
+                if (case_.timeLimit > 0) {
+                    this.startTimer(case_.timeLimit);
+                }
+            }
+            
+            showInvestigationScreen() {
+                document.getElementById('mainScreen').style.display = 'none';
+                document.getElementById('investigationScreen').style.display = 'block';
+            }
+            
+            returnToMainScreen() {
+                document.getElementById('investigationScreen').style.display = 'none';
+                document.getElementById('mainScreen').style.display = 'block';
+                this.clearTimer();
+                this.audioManager.play('click');
+            }
+            
+            displayCase(case_) {
+                // عرض معلومات القضية
+                document.getElementById('currentCaseTitle').textContent = case_.title;
+                document.getElementById('currentCaseDescription').textContent = case_.story[0].text;
+                
+                // عرض الأدلة
+                this.displayEvidence(case_.evidence);
+                
+                // عرض القصة
+                this.displayStory(case_.story);
+                
+                // عرض السؤال
+                setTimeout(() => {
+                    this.displayQuestion(case_);
+                }, case_.story.length * 1000 + 500);
+            }
+            
+            displayEvidence(evidence) {
+                const evidenceGrid = document.getElementById('evidenceGrid');
+                evidenceGrid.innerHTML = '';
+                
+                evidence.forEach((item, index) => {
+                    setTimeout(() => {
+                        const evidenceItem = document.createElement('div');
+                        evidenceItem.className = 'evidence-item';
+                        evidenceItem.innerHTML = `
+                            <div class="evidence-title">${item.title}</div>
+                            <div class="evidence-description">${item.description}</div>
+                        `;
+                        evidenceGrid.appendChild(evidenceItem);
+                        
+                        // تأثير ظهور متدرج
+                        setTimeout(() => {
+                            evidenceItem.style.opacity = '0';
+                            evidenceItem.style.transform = 'translateY(20px)';
+                            evidenceItem.style.transition = 'all 0.5s ease';
+                            setTimeout(() => {
+                                evidenceItem.style.opacity = '1';
+                                evidenceItem.style.transform = 'translateY(0)';
+                            }, 50);
+                        }, 0);
+                    }, index * 300);
+                });
+                
+                document.getElementById('evidenceCount').textContent = `${evidence.length}/${evidence.length}`;
+            }
+            
+            displayStory(story) {
+                const storyContent = document.getElementById('storyContent');
+                storyContent.innerHTML = '';
+                
+                story.forEach((scene, index) => {
+                    setTimeout(() => {
+                        const sceneElement = document.createElement('div');
+                        sceneElement.className = 'manga-scene';
+                        sceneElement.innerHTML = `
+                            <div class="scene-visual">${scene.image}</div>
+                            <div class="scene-dialogue">
+                                <div class="character-name">${scene.character}</div>
+                                <div class="dialogue-text">${scene.text}</div>
+                            </div>
+                        `;
+                        
+                        storyContent.appendChild(sceneElement);
+                        
+                        // تأثير الظهور
+                        sceneElement.style.opacity = '0';
+                        sceneElement.style.transform = 'translateX(100px)';
+                        sceneElement.style.transition = 'all 0.6s ease';
+                        
+                        setTimeout(() => {
+                            sceneElement.style.opacity = '1';
+                            sceneElement.style.transform = 'translateX(0)';
+                        }, 100);
+                        
+                        this.audioManager.play('click');
+                    }, index * 1000);
+                });
+            }
+            
+            displayQuestion(case_) {
+                document.getElementById('questionText').textContent = case_.question;
+                
+                const answersContainer = document.getElementById('answersContainer');
+                answersContainer.innerHTML = '';
+                
+                case_.answers.forEach((answer, index) => {
+                    const answerElement = document.createElement('div');
+                    answerElement.className = 'answer-option';
+                    answerElement.innerHTML = `
+                        <div class="answer-letter">${String.fromCharCode(65 + index)}</div>
+                        <div class="answer-text">${answer.text}</div>
+                    `;
+                    
+                    answerElement.addEventListener('click', () => {
+                        this.checkAnswer(index, case_);
+                    });
+                    
+                    answersContainer.appendChild(answerElement);
+                });
+            }
+            
+            checkAnswer(selectedIndex, case_) {
+                const answers = document.querySelectorAll('.answer-option');
+                const isCorrect = case_.answers[selectedIndex].correct;
+                
+                this.clearTimer();
+                
+                // تعطيل جميع الإجابات
+                answers.forEach((answer, index) => {
+                    answer.style.pointerEvents = 'none';
+                    if (case_.answers[index].correct) {
+                        answer.classList.add('answer-correct');
+                    } else if (index === selectedIndex && !isCorrect) {
+                        answer.classList.add('answer-wrong');
+                    }
+                });
+                
+                if (isCorrect) {
+                    this.handleCorrectAnswer(case_);
+                } else {
+                    this.handleWrongAnswer(case_);
+                }
+            }
+            
+            handleCorrectAnswer(case_) {
+                // تحديث النقاط والإحصائيات
+                let points = case_.points;
+                if (this.gameState.timeLeft > 0) {
+                    points += Math.floor(this.gameState.timeLeft / 10); // مكافأة الوقت
+                }
+                
+                this.gameState.score += points;
+                this.gameState.streak++;
+                this.gameState.completedCases++;
+                
+                case_.completed = true;
+                this.unlockNextCase();
+                this.updateRank();
+                
+                this.showNotification(`🎉 ممتاز! حصلت على ${points} نقطة`, 'success');
+                this.audioManager.play('success');
+                
+                // إظهار زر التالي
+                document.getElementById('nextBtn').classList.remove('hidden');
+                
+                // إنجازات
+                this.checkAchievements(case_);
+                
+                this.updateDisplay();
+            }
+            
+            handleWrongAnswer(case_) {
+                this.gameState.streak = 0; // إعادة تعيين سلسلة النجاح
+                this.showNotification('❌ إجابة خاطئة! حاول مرة أخرى', 'error');
+                this.audioManager.play('error');
+                
+                // إعادة تمكين الإجابات بعد ثانيتين
+                setTimeout(() => {
+                    const answers = document.querySelectorAll('.answer-option');
+                    answers.forEach(answer => {
+                        answer.style.pointerEvents = 'auto';
+                        answer.classList.remove('answer-wrong');
+                    });
+                    
+                    if (case_.timeLimit > 0 && this.gameState.timeLeft > 0) {
+                        this.startTimer(this.gameState.timeLeft);
+                    }
+                }, 2000);
+            }
+            
+            unlockNextCase() {
+                const chapterKey = `chapter${this.gameState.currentChapter}`;
+                const currentChapterCases = this.cases[chapterKey];
+                
+                // فتح القضية التالية في نفس الفصل
+                if (this.gameState.currentCase + 1 < currentChapterCases.length) {
+                    currentChapterCases[this.gameState.currentCase + 1].unlocked = true;
+                }
+                // أو فتح الفصل التالي
+                else if (this.gameState.currentChapter < 4) {
+                    const nextChapterKey = `chapter${this.gameState.currentChapter + 1}`;
+                    if (this.cases[nextChapterKey] && this.cases[nextChapterKey][0]) {
+                        this.cases[nextChapterKey][0].unlocked = true;
+                        this.showNotification(`🎊 تم فتح الفصل ${this.gameState.currentChapter + 1}!`, 'success');
+                    }
+                }
+            }
+            
+            updateRank() {
+                const score = this.gameState.score;
+                let newRank = 'مبتدئ';
+                
+                if (score >= 10000) newRank = 'أسطورة التحقيق 🌟';
+                else if (score >= 7500) newRank = 'المحقق الأعظم 👑';
+                else if (score >= 5000) newRank = 'محقق ماستر 💎';
+                else if (score >= 3000) newRank = 'محقق خبير 🏆';
+                else if (score >= 2000) newRank = 'محقق متقدم 🥇';
+                else if (score >= 1000) newRank = 'محقق متوسط 🥈';
+                else if (score >= 500) newRank = 'محقق مبتدئ 🥉';
+                
+                if (newRank !== this.gameState.rank) {
+                    this.gameState.rank = newRank;
+                    this.showAchievement(`ترقية! أصبحت ${newRank}`);
+                }
+            }
+            
+            checkAchievements(case_) {
+                const achievements = [];
+                
+                if (this.gameState.streak >= 5) achievements.push('سلسلة ذهبية');
+                if (this.gameState.streak >= 10) achievements.push('المحقق المثالي');
+                if (case_.difficulty === 'master') achievements.push('قاهر الألغاز الأسطورية');
+                if (this.gameState.timeLeft > case_.timeLimit * 0.8) achievements.push('البرق الأزرق');
+                if (this.gameState.completedCases === 25) achievements.push('المحقق الأكمل');
+                
+                achievements.forEach(achievement => {
+                    if (!this.gameState.achievements.includes(achievement)) {
+                        this.gameState.achievements.push(achievement);
+                        this.showAchievement(achievement);
+                    }
+                });
+            }
+            
+            startTimer(seconds) {
+                this.gameState.timeLeft = seconds;
+                this.clearTimer();
+                
+                const timerDisplay = document.getElementById('timerDisplay');
+                const timeRemaining = document.getElementById('timeRemaining');
+                
+                timerDisplay.classList.remove('hidden');
+                
+                this.gameState.timer = setInterval(() => {
+                    this.gameState.timeLeft--;
+                    timeRemaining.textContent = this.gameState.timeLeft;
+                    
+                    if (this.gameState.timeLeft <= 30) {
+                        timerDisplay.style.animation = 'timerPulse 1s infinite';
+                        this.audioManager.play('timer');
+                    }
+                    
+                    if (this.gameState.timeLeft <= 0) {
+                        this.clearTimer();
+                        this.handleTimeUp();
+                    }
+                }, 1000);
+            }
+            
+            clearTimer() {
+                if (this.gameState.timer) {
+                    clearInterval(this.gameState.timer);
+                    this.gameState.timer = null;
+                }
+                document.getElementById('timerDisplay').classList.add('hidden');
+            }
+            
+            handleTimeUp() {
+                this.showNotification('⏰ انتهى الوقت! ستخسر نقاط', 'error');
+                this.gameState.score = Math.max(0, this.gameState.score - 50);
+                this.gameState.streak = 0;
+                this.updateDisplay();
+                
+                // إعادة المحاولة
+                setTimeout(() => {
+                    this.returnToMainScreen();
+                }, 3000);
+            }
+            
+            showHint() {
+                const chapterKey = `chapter${this.gameState.currentChapter}`;
+                const case_ = this.cases[chapterKey][this.gameState.currentCase];
+                
+                this.showModal('💡 تلميح', case_.hint);
+                this.gameState.score = Math.max(0, this.gameState.score - 25);
+                this.updateDisplay();
+                this.audioManager.play('notification');
+            }
+            
+            toggleEvidenceBoard() {
+                const evidenceSystem = document.getElementById('evidenceSystem');
+                evidenceSystem.style.display = evidenceSystem.style.display === 'none' ? 'block' : 'none';
+                this.audioManager.play('click');
+            }
+            
+            showNotepad() {
+                const notes = this.gameState.achievements.length > 0 
+                    ? `إنجازاتك:\n${this.gameState.achievements.join('\n')}`
+                    : 'لا توجد ملاحظات حتى الآن';
+                    
+                this.showModal('📝 دفتر الملاحظات', notes);
+                this.audioManager.play('click');
+            }
+            
+            nextCase() {
+                const chapterKey = `chapter${this.gameState.currentChapter}`;
+                const currentChapterCases = this.cases[chapterKey];
+                
+                if (this.gameState.currentCase + 1 < currentChapterCases.length) {
+                    this.startCase(chapterKey, this.gameState.currentCase + 1);
+                } else {
+                    // الانتقال للفصل التالي أو النهاية
+                    if (this.gameState.currentChapter < 4) {
+                        this.showChapterComplete();
+                    } else {
+                        this.showGameComplete();
+                    }
+                }
+                
+                document.getElementById('nextBtn').classList.add('hidden');
+            }
+            
+            showChapterComplete() {
+                const message = `
+                    🎊 تهانينا! أكملت الفصل ${this.gameState.currentChapter}
+                    
+                    📊 ملخص أدائك:
+                    • النقاط المكتسبة: ${this.gameState.score}
+                    • سلسلة النجاح: ${this.gameState.streak}
+                    • الرتبة الحالية: ${this.gameState.rank}
+                    
+                    🚀 استعد للفصل التالي من التحديات!
+                `;
+                
+                this.showModal('إكمال الفصل', message);
+                this.audioManager.play('achievement');
+                
+                setTimeout(() => {
+                    this.returnToMainScreen();
+                }, 3000);
+            }
+            
+            showGameComplete() {
+                const message = `
+                    🏆 مبروك! أكملت جميع فصول لعبة المحقق كونان!
+                    
+                    📈 النتيجة النهائية:
+                    • إجمالي النقاط: ${this.gameState.score.toLocaleString()}
+                    • القضايا المكتملة: ${this.gameState.completedCases}/25
+                    • الرتبة النهائية: ${this.gameState.rank}
+                    • الإنجازات: ${this.gameState.achievements.length}
+                    
+                    🎭 لقد أصبحت محقق حقيقي مثل كونان!
+                    
+                    شكراً لك على اللعب! 🌟
+                `;
+                
+                this.showModal('🎊 تهانينا - اكتمال اللعبة!', message);
+                this.createFireworks();
+                this.audioManager.play('achievement');
+                
+                setTimeout(() => {
+                    this.returnToMainScreen();
+                }, 5000);
+            }
+            
+            updateProgress() {
+                const totalCases = 25;
+                const progress = (this.gameState.completedCases / totalCases) * 100;
+                
+                const progressFill = document.getElementById('overallProgress');
+                const progressText = document.getElementById('progressText');
+                
+                progressFill.style.width = progress + '%';
+                progressText.textContent = `${this.gameState.completedCases} من ${totalCases} قضية مكتملة`;
+            }
+            
+            createParticleSystem() {
+                const particleSystem = document.getElementById('particleSystem');
+                
+                setInterval(() => {
+                    if (Math.random() < 0.3) { // 30% احتمال لإنشاء جسيم
+                        const particle = document.createElement('div');
+                        particle.className = 'particle';
+                        
+                        const size = Math.random() * 4 + 2;
+                        particle.style.width = size + 'px';
+                        particle.style.height = size + 'px';
+                        particle.style.left = Math.random() * window.innerWidth + 'px';
+                        particle.style.animationDelay = Math.random() * 2 + 's';
+                        particle.style.animationDuration = (Math.random() * 5 + 3) + 's';
+                        
+                        particleSystem.appendChild(particle);
+                        
+                        // إزالة الجسيم بعد انتهاء الحركة
+                        setTimeout(() => {
+                            if (particle.parentNode) {
+                                particle.parentNode.removeChild(particle);
+                            }
+                        }, 8000);
+                    }
+                }, 500);
+            }
+            
+            playBackgroundMusic() {
+                if (this.audioManager.musicEnabled) {
+                    // تشغيل موسيقى الخلفية الغامضة
+                    setInterval(() => {
+                        this.audioManager.play('mystery');
+                    }, 30000); // كل 30 ثانية
+                }
+            }
+            
+            showWelcomeMessage() {
+                setTimeout(() => {
+                    const welcomeMessage = `
+                        🕵️ مرحباً بك في النسخة الاحترافية من لعبة المحقق كونان!
+                        
+                        🎯 المميزات الجديدة:
+                        • 25 قضية معقدة موزعة على 4 فصول
+                        • نظام صوتي متقدم مع مؤثرات حية
+                        • أدلة تفاعلية ونظام إنجازات شامل
+                        • قصص متسلسلة تؤدي للمواجهة النهائية
+                        • مؤقت زمني للقضايا المتقدمة
+                        
+                        🏆 هدفك: حل جميع القضايا والوصول لرتبة "أسطورة التحقيق"
+                        
+                        هل أنت مستعد لتصبح المحقق الأعظم؟
+                    `;
+                    
+                    this.showModal('مرحباً أيها المحقق!', welcomeMessage);
+                    this.audioManager.play('achievement');
+                }, 2000);
+            }
+            
+            showModal(title, content) {
+                const modal = document.getElementById('modalOverlay');
+                const modalContent = document.getElementById('modalContent');
+                
+                modalContent.innerHTML = `
+                    <h2 style="color: var(--text-gold); margin-bottom: 20px; text-align: center;">${title}</h2>
+                    <div style="line-height: 1.6; margin-bottom: 30px; white-space: pre-line;">${content}</div>
+                    <div style="text-align: center;">
+                        <button class="control-btn btn-primary" onclick="document.getElementById('modalOverlay').style.display = 'none'">
+                            فهمت ✓
+                        </button>
+                    </div>
+                `;
+                
+                modal.style.display = 'flex';
+            }
+            
+            showNotification(message, type = 'info') {
+                const notification = document.createElement('div');
+                notification.className = 'notification';
+                
+                const colors = {
+                    success: 'var(--success-green)',
+                    error: 'var(--accent-red)', 
+                    info: 'var(--secondary-teal)'
+                };
+                
+                notification.style.borderLeftColor = colors[type];
+                notification.textContent = message;
+                
+                document.body.appendChild(notification);
+                
+                setTimeout(() => {
+                    if (notification.parentNode) {
+                        notification.style.animation = 'slideInRight 0.4s ease reverse';
+                        setTimeout(() => {
+                            notification.parentNode.removeChild(notification);
+                        }, 400);
+                    }
+                }, 4000);
+            }
+            
+            showAchievement(achievementText) {
+                const achievement = document.createElement('div');
+                achievement.className = 'achievement-popup';
+                achievement.innerHTML = `
+                    <div style="font-size: 2em; margin-bottom: 10px;">🏆</div>
+                    <div>إنجاز جديد!</div>
+                    <div style="font-size: 1.1em; margin-top: 5px;">${achievementText}</div>
+                `;
+                
+                document.body.appendChild(achievement);
+                
+                setTimeout(() => {
+                    if (achievement.parentNode) {
+                        achievement.style.animation = 'achievementBounce 0.8s ease reverse';
+                        setTimeout(() => {
+                            achievement.parentNode.removeChild(achievement);
+                        }, 800);
+                    }
+                }, 3000);
+                
+                this.audioManager.play('achievement');
+            }
+            
+            createFireworks() {
+                const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#f39c12', '#e74c3c', '#9b59b6'];
+                
+                for (let i = 0; i < 50; i++) {
+                    setTimeout(() => {
+                        const firework = document.createElement('div');
+                        firework.style.cssText = `
+                            position: fixed;
+                            left: ${Math.random() * window.innerWidth}px;
+                            top: ${Math.random() * window.innerHeight}px;
+                            width: 4px;
+                            height: 4px;
+                            background: ${colors[Math.floor(Math.random() * colors.length)]};
+                            border-radius: 50%;
+                            pointer-events: none;
+                            z-index: 9999;
+                            animation: firework 2s ease-out forwards;
+                        `;
+                        
+                        const style = document.createElement('style');
+                        style.textContent = `
+                            @keyframes firework {
+                                0% { 
+                                    transform: scale(0); 
+                                    opacity: 1; 
+                                }
+                                50% { 
+                                    transform: scale(${Math.random() * 20 + 10}); 
+                                    opacity: 0.8; 
+                                }
+                                100% { 
+                                    transform: scale(${Math.random() * 30 + 20}); 
+                                    opacity: 0; 
+                                }
+                            }
+                        `;
+                        
+                        document.head.appendChild(style);
+                        document.body.appendChild(firework);
+                        
+                        setTimeout(() => {
+                            if (firework.parentNode) firework.parentNode.removeChild(firework);
+                            if (style.parentNode) style.parentNode.removeChild(style);
+                        }, 2000);
+                    }, i * 100);
+                }
+            }
+        }
+        
+        // تشغيل اللعبة
+        let game;
+        
+        // انتظار تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            // التأكد من تحميل كل شيء
+            setTimeout(() => {
+                game = new DetectiveGame();
+                
+                // فتح أول قضية تلقائياً
+                game.cases.chapter1[0].unlocked = true;
+                
+                // إضافة مستمعي الأحداث للوحة المفاتيح
+                document.addEventListener('keydown', function(e) {
+                    // مفاتيح اختصار
+                    switch(e.key) {
+                        case 'h':
+                        case 'H':
+                            if (document.getElementById('investigationScreen').style.display !== 'none') {
+                                document.getElementById('hintBtn').click();
+                            }
+                            break;
+                        case 'e':
+                        case 'E':
+                            if (document.getElementById('investigationScreen').style.display !== 'none') {
+                                document.getElementById('evidenceBtn').click();
+                            }
+                            break;
+                        case 'Escape':
+                            if (document.getElementById('investigationScreen').style.display !== 'none') {
+                                document.getElementById('backToMainBtn').click();
+                            }
+                            break;
+                        case '1':
+                        case '2':
+                        case '3':
+                        case '4':
+                            // اختيار إجابة بالأرقام
+                            const answers = document.querySelectorAll('.answer-option');
+                            const index = parseInt(e.key) - 1;
+                            if (answers[index] && answers[index].style.pointerEvents !== 'none') {
+                                answers[index].click();
+                            }
+                            break;
+                    }
+                });
+                
+                // تأثيرات إضافية عند تحريك الماوس
+                document.addEventListener('mousemove', function(e) {
+                    // إنشاء تأثير تتبع للماوس
+                    if (Math.random() < 0.1) { // 10% احتمال
+                        const trail = document.createElement('div');
+                        trail.style.cssText = `
+                            position: fixed;
+                            left: ${e.clientX}px;
+                            top: ${e.clientY}px;
+                            width: 3px;
+                            height: 3px;
+                            background: rgba(59, 130, 246, 0.6);
+                            border-radius: 50%;
+                            pointer-events: none;
+                            z-index: 1;
+                            animation: trailFade 1s ease-out forwards;
+                        `;
+                        
+                        const trailStyle = document.createElement('style');
+                        trailStyle.textContent = `
+                            @keyframes trailFade {
+                                from { opacity: 1; transform: scale(1); }
+                                to { opacity: 0; transform: scale(0); }
+                            }
+                        `;
+                        
+                        document.head.appendChild(trailStyle);
+                        document.body.appendChild(trail);
+                        
+                        setTimeout(() => {
+                            if (trail.parentNode) trail.parentNode.removeChild(trail);
+                            if (trailStyle.parentNode) trailStyle.parentNode.removeChild(trailStyle);
+                        }, 1000);
+                    }
+                });
+                
+                // حفظ التقدم كل 30 ثانية
+                setInterval(() => {
+                    if (game) {
+                        localStorage.setItem('detectiveGameSave', JSON.stringify({
+                            gameState: game.gameState,
+                            casesProgress: {
+                                chapter1: game.cases.chapter1.map(c => ({ unlocked: c.unlocked, completed: c.completed })),
+                                chapter2: game.cases.chapter2.map(c => ({ unlocked: c.unlocked, completed: c.completed })),
+                                chapter3: game.cases.chapter3.map(c => ({ unlocked: c.unlocked, completed: c.completed })),
+                                chapter4: game.cases.chapter4.map(c => ({ unlocked: c.unlocked, completed: c.completed }))
+                            },
+                            timestamp: new Date().toISOString()
+                        }));
+                    }
+                }, 30000);
+                
+                // تحميل التقدم المحفوظ
+                try {
+                    const saved = localStorage.getItem('detectiveGameSave');
+                    if (saved) {
+                        const saveData = JSON.parse(saved);
+                        
+                        // استعادة حالة اللعبة
+                        Object.assign(game.gameState, saveData.gameState);
+                        
+                        // استعادة تقدم القضايا
+                        Object.keys(saveData.casesProgress).forEach(chapterKey => {
+                            saveData.casesProgress[chapterKey].forEach((progress, index) => {
+                                if (game.cases[chapterKey] && game.cases[chapterKey][index]) {
+                                    game.cases[chapterKey][index].unlocked = progress.unlocked;
+                                    game.cases[chapterKey][index].completed = progress.completed;
+                                }
+                            });
+                        });
+                        
+                        game.updateDisplay();
+                        game.showNotification('تم تحميل التقدم المحفوظ! 💾', 'success');
+                    }
+                } catch (error) {
+                    console.log('خطأ في تحميل البيانات المحفوظة:', error);
+                }
+                
+            }, 1000);
+        });
+        
+        // منع النقر بالزر الأيمن لحماية اللعبة
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+        });
+        
+        // منع تحديد النص لتجربة أفضل
+        document.addEventListener('selectstart', function(e) {
+            e.preventDefault();
+        });
+        
+        // تحسين الأداء - إيقاف الرسوميات عند عدم التركيز
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                // إيقاف التأثيرات المكلفة
+                document.getElementById('particleSystem').style.display = 'none';
+            } else {
+                // إعادة تشغيل التأثيرات
+                document.getElementById('particleSystem').style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
